@@ -86,39 +86,68 @@ fig.savefig(os.path.join(OUT, "05_no_bend_no_bending.png"), dpi=160)
 plt.close(fig)
 
 # --------------------------------------------- C3: the folding trick on a strip
-fig, axs = plt.subplots(3, 1, figsize=(10, 5.6), gridspec_kw=dict(height_ratios=[1, 1.4, 1]))
+# A flat fold of A B C A B C reverses the top half (C B A over A B C): only B
+# meets its twin. On a line no folding can sort it: each colour would have to
+# touch the other two. In 2D it works: wind the strip twice round a point and
+# three straight cuts from that point (a 3-class output's boundaries) sort it.
+from matplotlib.patches import Wedge  # noqa: E402
+
+fig = plt.figure(figsize=(10, 9.4))
+gs = fig.add_gridspec(3, 1, height_ratios=[0.75, 1.25, 2.9], hspace=0.28)
 seq = [0, 1, 2, 0, 1, 2]
-for ax in axs:
-    ax.set_xlim(-0.5, 6.5); ax.axis("off")
-ax = axs[0]
+
+
+def cell(ax, x, y, k, h, label=None, alpha=1.0):
+    ax.add_patch(plt.Rectangle((x, y), 0.96, h, color=R.CLS[k], alpha=alpha))
+    ax.text(x + 0.48, y + h / 2, label or "ABC"[k], ha="center", va="center",
+            color="white", fontsize=12, fontweight="bold")
+
+
+ax = fig.add_subplot(gs[0]); ax.set_xlim(-0.5, 6.5); ax.set_ylim(-0.2, 1.05); ax.axis("off")
 for i, k in enumerate(seq):
-    ax.add_patch(plt.Rectangle((i, 0), 0.96, 0.6, color=R.CLS[k]))
-    ax.text(i + 0.48, 0.3, "ABC"[k], ha="center", va="center", color="white", fontsize=14, fontweight="bold")
-ax.set_ylim(-0.3, 1.0)
-ax.text(-0.45, 0.85, "1. A strip painted A B C A B C. No single cut can put both A's on one side alone.",
+    cell(ax, i, 0, k, 0.55)
+ax.text(-0.45, 0.85, "1. A strip painted A B C A B C. No single cut puts both A's alone on one side.",
         fontsize=11, color=R.INK)
-ax = axs[1]
+
+ax = fig.add_subplot(gs[1]); ax.set_xlim(-0.5, 6.5); ax.set_ylim(-0.3, 1.45); ax.axis("off")
 for i, k in enumerate(seq[:3]):
-    ax.add_patch(plt.Rectangle((i + 1.5, 0), 0.96, 0.45, color=R.CLS[k]))
-for i, k in enumerate(seq[3:]):
-    ax.add_patch(plt.Rectangle((i + 1.5, 0.55), 0.96, 0.45, color=R.CLS[k], alpha=0.85))
-    ax.text(i + 1.98, 0.775, "ABC"[k] + " on " + "ABC"[k], ha="center", va="center",
-            color="white", fontsize=11, fontweight="bold")
-ax.annotate("", xy=(4.6, 0.95), xytext=(4.6, 0.05),
+    cell(ax, i + 1.5, 0, k, 0.42)
+top = seq[3:][::-1]                       # folding reverses the second half
+for i, k in enumerate(top):
+    cell(ax, i + 1.5, 0.55, k, 0.42, alpha=0.85)
+    ok = k == seq[i]
+    ax.text(i + 1.98, 1.06, "\u2713" if ok else "\u2717", ha="center", fontsize=14,
+            color=R.CLS[2] if ok else "#B23A3A", fontweight="bold")
+ax.annotate("", xy=(4.6, 0.8), xytext=(4.6, 0.2),
             arrowprops=dict(arrowstyle="->", color=R.INK, lw=1.5, connectionstyle="arc3,rad=-0.8"))
-ax.text(5.1, 0.45, "fold the second half\nover the first", fontsize=10, color=R.MUTED, va="center")
-ax.set_ylim(-0.25, 1.35)
-ax.text(-0.45, 1.2, "2. One fold in the right place stacks each colour on its twin.", fontsize=11, color=R.INK)
-ax = axs[2]
-for i, k in enumerate(seq[:3]):
-    ax.add_patch(plt.Rectangle((i + 1.5, 0), 0.96, 0.6, color=R.CLS[k]))
-for x in (2.48, 3.48):
-    ax.plot([x, x], [-0.2, 0.8], color=R.INK, lw=2.2, ls="--")
-ax.text(4.8, 0.3, "two straight cuts\nnow finish the job", fontsize=10, color=R.MUTED, va="center")
-ax.set_ylim(-0.3, 1.1)
-ax.text(-0.45, 0.9, "3. Now flat cuts are enough.", fontsize=11, color=R.INK)
-fig.suptitle("The whole trick in one dimension: fold first, then cut", fontsize=14, fontweight="bold")
-fig.subplots_adjust(0.02, 0.02, 0.98, 0.9, hspace=0.25)
+ax.text(5.05, 0.5, "a fold turns the\nsecond half round:\nC B A over A B C", fontsize=10,
+        color=R.MUTED, va="center")
+ax.text(-0.45, 1.3, "2. Fold it flat in the middle: only B lands on B. On a line, no folding fixes this.",
+        fontsize=11, color=R.INK)
+
+ax = fig.add_subplot(gs[2]); ax.set_aspect("equal"); ax.axis("off")
+ax.set_xlim(-1.75, 3.6); ax.set_ylim(-1.55, 1.75)
+start = {0: 90, 1: 210, 2: 330}           # each colour owns a 120-degree sector
+for ring, (r, alpha) in enumerate([(1.0, 1.0), (1.32, 0.85)]):
+    for k in range(3):
+        a0 = start[k] + (2 if ring == 0 and k == 0 else 0)
+        ax.add_patch(Wedge((0, 0), r, a0 + 1, start[k] + 119, width=0.26,
+                           color=R.CLS[k], alpha=alpha))
+        mid = np.deg2rad(start[k] + 60)
+        ax.text((r - 0.13) * np.cos(mid), (r - 0.13) * np.sin(mid), "ABC"[k],
+                ha="center", va="center", color="white", fontsize=11, fontweight="bold")
+ax.plot([0, 0], [0.87, 1.19], color=R.INK, lw=1.2)          # inner lap steps out to outer lap
+for ang in (90, 210, 330):
+    t = np.deg2rad(ang)
+    ax.plot([0, 1.62 * np.cos(t)], [0, 1.62 * np.sin(t)], color=R.INK, lw=2.2, ls="--")
+ax.plot(0, 0, "o", color=R.INK, ms=5)
+ax.text(1.85, 0.35, "Wind the strip twice round a\npoint (first lap inside, second\nlap outside): every A falls in\none slice, "
+        "every B in another,\nevery C in the third.\n\nThree straight cuts from the\ncentre "
+        "now sort it. A network\nwith three outputs cuts space\nexactly like this.",
+        fontsize=10.5, color=R.INK, va="center")
+fig.text(0.0365, 0.46, "3. Bend it round in two dimensions, then cut.", fontsize=11, color=R.INK)
+fig.suptitle("The whole trick on a strip: rearrange first, then cut", fontsize=14, fontweight="bold")
+fig.subplots_adjust(0.03, 0.01, 0.98, 0.93)
 fig.savefig(os.path.join(OUT, "07_fold_then_cut.png"), dpi=160)
 plt.close(fig)
 
