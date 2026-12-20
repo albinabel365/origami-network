@@ -126,26 +126,58 @@ ax.text(-0.45, 1.3, "2. Fold it flat in the middle: only B lands on B. On a line
         fontsize=11, color=R.INK)
 
 ax = fig.add_subplot(gs[2]); ax.set_aspect("equal"); ax.axis("off")
-ax.set_xlim(-1.75, 3.6); ax.set_ylim(-1.55, 1.75)
-start = {0: 90, 1: 210, 2: 330}           # each colour owns a 120-degree sector
-for ring, (r, alpha) in enumerate([(1.0, 1.0), (1.32, 0.85)]):
-    for k in range(3):
-        a0 = start[k] + (2 if ring == 0 and k == 0 else 0)
-        ax.add_patch(Wedge((0, 0), r, a0 + 1, start[k] + 119, width=0.26,
-                           color=R.CLS[k], alpha=alpha))
-        mid = np.deg2rad(start[k] + 60)
-        ax.text((r - 0.13) * np.cos(mid), (r - 0.13) * np.sin(mid), "ABC"[k],
-                ha="center", va="center", color="white", fontsize=11, fontweight="bold")
-ax.plot([0, 0], [0.87, 1.19], color=R.INK, lw=1.2)          # inner lap steps out to outer lap
+ax.set_xlim(-4.75, 5.3); ax.set_ylim(-2.05, 2.05)
+R0, R1 = 0.25, 1.0                         # the fan's pivot hole and rim, as in the data
+
+
+def poly(ax, xy, k, alpha=1.0):
+    ax.add_patch(plt.Polygon(xy, closed=True, facecolor=R.CLS[k], edgecolor=R.CLS[k],
+                             lw=0.6, alpha=alpha))
+
+
+# (a) the fan, flat: six 30-degree panels from -90 to +90, A B C A B C anticlockwise
+FX, FS = -4.45, 1.45                       # pivot x, scale
+for p_ in range(6):
+    a = np.deg2rad(np.linspace(-90 + 30 * p_, -60 + 30 * p_, 30))
+    xy = np.concatenate([np.c_[np.cos(a), np.sin(a)] * R1, (np.c_[np.cos(a), np.sin(a)] * R0)[::-1]])
+    poly(ax, FS * xy + [FX, 0], seq[p_])
+    m = np.deg2rad(-75 + 30 * p_)
+    ax.text(FX + FS * 0.66 * np.cos(m), FS * 0.66 * np.sin(m), "ABC"[seq[p_]], ha="center",
+            va="center", color="white", fontsize=10, fontweight="bold")
+ax.plot(FX, 0, "o", color=R.INK, ms=5)
+ax.text(FX - 0.02, -0.1, "pivot", fontsize=8, color=R.MUTED, va="top")
+ax.text(FX + 0.75, -1.75, "the fan, flat", ha="center", fontsize=10, color=R.MUTED)
+ax.annotate("", xy=(-1.95, 0.0), xytext=(-2.75, 0.0),
+            arrowprops=dict(arrowstyle="-|>", color=R.INK, lw=1.6))
+ax.text(-2.35, 0.22, "wind it\nround twice", ha="center", va="bottom", fontsize=9.5, color=R.MUTED)
+
+# (b) the same paper wound twice round the pivot: angle x4, radius creeping outward
+# so the second lap sits outside the first. Continuous: stretched, never torn.
+def wind(phi_deg, rr):
+    psi = 4 * (phi_deg + 90)               # 0..720 degrees: two laps, 120 degrees per panel
+    lift = 0.42 * psi / 360                # each lap one ribbon-width further out
+    rad = 0.42 + lift + 0.34 * (rr - R0) / (R1 - R0)
+    t = np.deg2rad(90 + psi)
+    return np.c_[rad * np.cos(t), rad * np.sin(t)]
+
+
+for p_ in range(6):
+    ph = np.linspace(-90 + 30 * p_, -60 + 30 * p_, 80)
+    xy = np.concatenate([wind(ph, R1), wind(ph[::-1], R0)])
+    poly(ax, xy, seq[p_], alpha=1.0 if p_ < 3 else 0.88)
+    c = wind(np.array([-75 + 30 * p_]), (R0 + R1) / 2)[0]
+    ax.text(c[0], c[1], "ABC"[seq[p_]], ha="center", va="center", color="white",
+            fontsize=10, fontweight="bold")
 for ang in (90, 210, 330):
     t = np.deg2rad(ang)
-    ax.plot([0, 1.62 * np.cos(t)], [0, 1.62 * np.sin(t)], color=R.INK, lw=2.2, ls="--")
+    ax.plot([0, 1.95 * np.cos(t)], [0, 1.95 * np.sin(t)], color=R.INK, lw=2.2, ls="--")
 ax.plot(0, 0, "o", color=R.INK, ms=5)
-ax.text(1.85, 0.35, "Wind the strip twice round a\npoint (first lap inside, second\nlap outside): every A falls in\none slice, "
-        "every B in another,\nevery C in the third.\n\nThree straight cuts from the\ncentre "
-        "now sort it. A network\nwith three outputs cuts space\nexactly like this.",
-        fontsize=10.5, color=R.INK, va="center")
-fig.text(0.0365, 0.46, "3. Bend it round in two dimensions, then cut.", fontsize=11, color=R.INK)
+ax.text(2.2, 0.0, "Same paper, bent round the pivot\ntwice. Each panel is stretched to a\n"
+        "third of a turn; nothing is torn.\nNow both A panels sit in one slice,\n"
+        "both B in another, both C in the\nthird.\n\nThree straight cuts from the centre\n"
+        "sort it. A network with three\noutputs cuts space exactly like this.",
+        fontsize=10, color=R.INK, va="center")
+fig.text(0.0365, 0.46, "3. Do it with the fan itself: bend it round in two dimensions, then cut.", fontsize=11, color=R.INK)
 fig.suptitle("The whole trick on a strip: rearrange first, then cut", fontsize=14, fontweight="bold")
 fig.subplots_adjust(0.03, 0.01, 0.98, 0.93)
 fig.savefig(os.path.join(OUT, "07_fold_then_cut.png"), dpi=160)
