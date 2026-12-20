@@ -80,23 +80,8 @@ plt.close(fig)
 R.spin_gif(Xshow, yshow, outline, fig_path("03_open_fan_spin.gif"), title="The open fan")
 
 # --------------------------------------------- R2 linear: one cut can't do it
-lin = MLP(dims, act="linear", seed=100)
-for _ in range(STEPS):
-    lin.adam_step(Xtr, ytr, LR)
-pl = lin.predict(Xsheet)
-fig, axs = plt.subplots(1, 2, figsize=(10, 4.2))
-cols = np.array(R.CLS)
-R.flat_sheet(axs[0], RT[:, 0], RT[:, 1], Ps, None, colors=cols[ys], title="What the colours really are")
-R.flat_sheet(axs[1], RT[:, 0], RT[:, 1], Ps, None, colors=cols[pl],
-             title=f"What a no-fold network says ({(lin.predict(Xte) == yte).mean():.0%} correct)")
-for a in axs:
-    R.crease_lines(a)
-fig.suptitle("Without a bend, four layers are still one straight cut", fontsize=13, fontweight="bold")
-fig.text(0.5, 0.02, "The paper seen from above, pleats pressed flat. Dashed lines are the pleat creases.",
-         ha="center", color=R.MUTED, fontsize=10)
-fig.subplots_adjust(0.01, 0.07, 0.99, 0.86, wspace=0.05)
-fig.savefig(fig_path("04_one_cut_fails.png"), dpi=160)
-plt.close(fig)
+import fig_one_cut  # noqa: E402
+print("no-bend network", fig_one_cut.make(STEPS, LR))
 
 # --------------------------------------------------- R3 the fold sequence
 R.fold_sequence(final, yshow, fig_path("14_fold_sequence.png"),

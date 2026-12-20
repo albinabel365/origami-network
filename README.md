@@ -14,6 +14,7 @@ This is the code behind the Medium article *"The Network That Learned Origami: V
 | `experiment/sweep.py` | 6 model families × up to 20 seeds, final metrics (about 5 min on 8 CPU cores) |
 | `experiment/main.py` | Records the displayed seed frame by frame and draws every figure (about 5 min) |
 | `experiment/concepts.py` | The 2D concept diagrams (ReLU presses, two ReLUs fold, fold-then-cut) |
+| `experiment/fig_one_cut.py` | Figure 04: the no-bend network's three flat cuts on the fan, and where they are right or wrong (also run by main.py) |
 | `experiment/results/` | `sweep.json` (every seed, with final weights) and `summary.json` (all reported numbers and the prediction verdicts) |
 | `viewer.html` | Interactive: rotate every layer in 3D and scrub through training |
 
